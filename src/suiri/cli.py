@@ -2,7 +2,6 @@ import asyncio
 from typing import Annotated
 
 import typer
-from dotenv import load_dotenv
 from rich.console import Console
 from rich.prompt import Prompt
 
@@ -15,8 +14,6 @@ from suiri.models import MoodInput
 from suiri.recommender.bedrock import BedrockRecommender
 from suiri.recommender.mood import MoodInterpreter
 from suiri.taste.analyzer import analyze_watchlist
-
-load_dotenv()
 
 app = typer.Typer(
     name="suiri",
