@@ -1,3 +1,5 @@
+from datetime import date
+
 from pydantic import BaseModel
 
 
@@ -37,6 +39,7 @@ class WatchlistEntry(BaseModel):
     anime: AnimeEntry
     user_status: str
     score: float | None = None
+    completed_at: date | None = None
 
 
 class ScoreStats(BaseModel):
@@ -49,7 +52,7 @@ class ScoreStats(BaseModel):
 class TasteProfile(BaseModel):
     top_genres: list[tuple[str, float]]
     top_tags: list[tuple[str, float]]
-    preferred_studios: list[tuple[str, float]]
+    disliked_tags: list[tuple[str, float]] = []
     score_stats: ScoreStats | None = None
     format_preferences: dict[str, int] = {}
     total_completed: int = 0
@@ -70,13 +73,17 @@ class Recommendation(BaseModel):
     confidence: str
 
 
+class ReferenceAnime(BaseModel):
+    title: str
+    anime_id: int | None = None
+    synopsis: str | None = None
+    genres: list[str] = []
+    tags: list[str] = []
+
+
 class MoodInput(BaseModel):
     genres: list[str] = []
-    reference_anime_id: int | None = None
-    reference_synopsis: str | None = None
-    reference_title: str | None = None
-    reference_genres: list[str] = []
-    reference_tags: list[str] = []
+    references: list[ReferenceAnime] = []
 
 
 class UsageStats(BaseModel):

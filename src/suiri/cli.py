@@ -77,30 +77,33 @@ async def _run(
             with console.status("Interpreting your mood..."):
                 mood_input = await interpreter.interpret(mood_text)
 
-            if mood_input.reference_title:
-                with console.status(
-                    f"Looking up \"{mood_input.reference_title}\" on AniList..."
-                ):
-                    results = await client.search_anime(mood_input.reference_title)
-                if results:
-                    ref = results[0]
-                    mood_input.reference_anime_id = ref.id
-                    mood_input.reference_synopsis = ref.description
-                    mood_input.reference_genres = ref.genres
-                    mood_input.reference_tags = [t.name for t in ref.tags[:10]]
-                    mood_input.reference_title = ref.title.display
-                    if not mood_input.genres:
-                        mood_input.genres = ref.genres
-                    console.print(
-                        f"Found: [bold]{ref.title.display}[/bold] "
-                        f"({', '.join(ref.genres)})"
-                    )
-                else:
-                    console.print(
-                        f"[yellow]Couldn't find \"{mood_input.reference_title}\" "
-                        f"on AniList, using genres instead[/yellow]"
-                    )
-                    mood_input.reference_title = None
+            if mood_input.references:
+                found = []
+                for ref in mood_input.references:
+                    with console.status(f'Looking up "{ref.title}" on AniList...'):
+                        results = await client.search_anime(ref.title)
+                    if results:
+                        anime = results[0]
+                        ref.title = anime.title.display
+                        ref.anime_id = anime.id
+                        ref.synopsis = anime.description
+                        ref.genres = anime.genres
+                        ref.tags = [t.name for t in anime.tags[:10]]
+                        found.append(ref)
+                        console.print(
+                            f"Found: [bold]{ref.title}[/bold] "
+                            f"({', '.join(ref.genres)})"
+                        )
+                    else:
+                        console.print(
+                            f'[yellow]Couldn\'t find "{ref.title}" on AniList, '
+                            f"using genres instead[/yellow]"
+                        )
+                mood_input.references = found
+                if not mood_input.genres and found:
+                    mood_input.genres = list(
+                        dict.fromkeys(g for r in found for g in r.genres)
+                    )[:4]
             else:
                 console.print(
                     f"Mood genres: [bold]{', '.join(mood_input.genres)}[/bold]"

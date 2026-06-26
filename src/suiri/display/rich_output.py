@@ -16,7 +16,9 @@ console = Console()
 
 
 def display_taste_profile(profile: TasteProfile) -> None:
-    table = Table(title="Your Taste Profile", show_header=False, box=None, padding=(0, 2))
+    table = Table(
+        title="Your Taste Profile", show_header=False, box=None, padding=(0, 2)
+    )
     table.add_column("Category", style="bold cyan")
     table.add_column("Details")
 
@@ -27,10 +29,6 @@ def display_taste_profile(profile: TasteProfile) -> None:
     if profile.top_tags:
         tags = ", ".join(f"{t} ({w:.2f})" for t, w in profile.top_tags[:8])
         table.add_row("Top Tags", tags)
-
-    if profile.preferred_studios:
-        studios = ", ".join(f"{s} ({w:.2f})" for s, w in profile.preferred_studios[:5])
-        table.add_row("Studios", studios)
 
     if profile.score_stats:
         stats = profile.score_stats

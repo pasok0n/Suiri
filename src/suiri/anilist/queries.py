@@ -11,7 +11,6 @@ MEDIA_FIELDS = """
     season
     seasonYear
     status
-    coverImage { large }
     description(asHtml: false)
     siteUrl
 """
@@ -24,6 +23,7 @@ query ($userName: String!) {
       entries {
         score(format: POINT_10_DECIMAL)
         status
+        completedAt { year month day }
         media {
           %s
         }

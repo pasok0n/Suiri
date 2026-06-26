@@ -46,11 +46,9 @@ def build_ranking_prompt(
         tag_str = ", ".join(f"{t} ({w:.2f})" for t, w in profile.top_tags[:10])
         parts.append(f"**Top Tags:** {tag_str}")
 
-    if profile.preferred_studios:
-        studio_str = ", ".join(
-            f"{s} ({w:.2f})" for s, w in profile.preferred_studios[:5]
-        )
-        parts.append(f"**Preferred Studios:** {studio_str}")
+    if profile.disliked_tags:
+        dt_str = ", ".join(f"{t} ({w:.2f})" for t, w in profile.disliked_tags[:8])
+        parts.append(f"**Disliked Tags:** {dt_str}")
 
     if profile.score_stats:
         stats = profile.score_stats
@@ -76,44 +74,50 @@ def build_ranking_prompt(
     if mood:
         parts.append(f"\n**Current Mood:** The user is in the mood for: {mood}")
 
-    if mood_input and mood_input.reference_title and mood_input.reference_synopsis:
+    if mood_input and mood_input.references:
         parts.append(f"\n## Reference Anime")
-        parts.append(
-            f"The user wants something similar to: \"{mood_input.reference_title}\""
-        )
-        parts.append(f"Synopsis: {mood_input.reference_synopsis}")
-        if mood_input.reference_genres:
-            parts.append(f"Genres: {', '.join(mood_input.reference_genres)}")
-        if mood_input.reference_tags:
-            parts.append(f"Tags: {', '.join(mood_input.reference_tags)}")
+        titles = ", ".join(f'"{r.title}"' for r in mood_input.references)
+        parts.append(f"The user wants something with the vibe of: {titles}")
+        for ref in mood_input.references:
+            parts.append(f"\n### {ref.title}")
+            if ref.synopsis:
+                parts.append(f"Synopsis: {ref.synopsis}")
+            if ref.genres:
+                parts.append(f"Genres: {', '.join(ref.genres)}")
+            if ref.tags:
+                parts.append(f"Tags: {', '.join(ref.tags)}")
         parts.append(
             "\nPrioritize candidates that share similar themes, tone, "
-            "and setting with this reference anime."
+            "and setting with these reference anime."
         )
 
     parts.append("\n## Candidate Anime (select ONLY from this list)\n")
 
     for i, c in enumerate(candidates, 1):
         anime = c.anime
-        tags_str = ", ".join(
-            f"{t.name} ({t.rank})" for t in anime.tags[:5]
-        )
+        tags_str = ", ".join(f"{t.name} ({t.rank})" for t in anime.tags[:5])
+        synopsis = ""
+        if anime.description:
+            truncated = anime.description[:200].rsplit(" ", 1)[0] + "…"
+            synopsis = f" Synopsis: {truncated}"
         line = (
-            f"{i}. [ID: {anime.id}] \"{anime.title.display}\" - "
+            f'{i}. [ID: {anime.id}] "{anime.title.display}" - '
             f"Genres: {', '.join(anime.genres)}. "
             f"Tags: {tags_str}. "
             f"Score: {anime.average_score or 'N/A'}. "
             f"Studios: {', '.join(anime.studios) or 'N/A'}. "
             f"Format: {anime.format or 'N/A'}. "
             f"Episodes: {anime.episodes or 'N/A'}."
+            f"{synopsis}"
         )
         parts.append(line)
 
     parts.append(
         f"\n## Task\nFrom the candidates above, select the {num_recommendations} "
         "best matches for this user's taste profile. Rank them and explain each "
-        "choice. Consider genre alignment, tag overlap, studio preference, "
-        "score quality, and current mood (if specified)."
+        "choice. Consider genre alignment, tag overlap, score quality, and current "
+        "mood (if specified). Avoid or heavily penalize anime that feature the "
+        "user's disliked tags."
     )
 
     return system, "\n".join(parts)

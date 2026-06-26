@@ -115,7 +115,6 @@ def _basic_profile():
     return TasteProfile(
         top_genres=[("Action", 0.9), ("Drama", 0.7), ("Sci-Fi", 0.5)],
         top_tags=[("Shounen", 0.8), ("Dark", 0.7)],
-        preferred_studios=[("MAPPA", 0.9)],
     )
 
 

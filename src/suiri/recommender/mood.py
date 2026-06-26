@@ -4,18 +4,35 @@ import logging
 
 import boto3
 
-from suiri.models import MoodInput
+from suiri.config import settings
+from suiri.models import MoodInput, ReferenceAnime
 from suiri.recommender.utils import strip_code_fences
 
 logger = logging.getLogger(__name__)
 
 ANILIST_GENRES = [
-    "Action", "Adventure", "Comedy", "Drama", "Ecchi", "Fantasy",
-    "Horror", "Mahou Shoujo", "Mecha", "Music", "Mystery", "Psychological",
-    "Romance", "Sci-Fi", "Slice of Life", "Sports", "Supernatural", "Thriller",
+    "Action",
+    "Adventure",
+    "Comedy",
+    "Drama",
+    "Ecchi",
+    "Fantasy",
+    "Horror",
+    "Mahou Shoujo",
+    "Mecha",
+    "Music",
+    "Mystery",
+    "Psychological",
+    "Romance",
+    "Sci-Fi",
+    "Slice of Life",
+    "Sports",
+    "Supernatural",
+    "Thriller",
 ]
 
-MOOD_SYSTEM_PROMPT = """You classify anime mood inputs. You will be given a user's input about what anime they want to watch and a list of valid AniList genres.
+MOOD_SYSTEM_PROMPT = """You classify anime mood inputs.
+You will be given a user's input about what anime they want to watch and a list of valid AniList genres.
 
 Valid genres: {genres}
 
@@ -23,16 +40,16 @@ Classify the intent and respond with ONLY valid JSON:
 {{
   "type": "genre" or "reference",
   "genres": ["Genre1", "Genre2"],
-  "reference_title": "Anime Title"
+  "reference_titles": ["Anime Title 1", "Anime Title 2"]
 }}
 
 Rules:
-- If the user mentions a specific anime title (e.g. "something like Steins;Gate", "similar to Attack on Titan"), set type to "reference" and put the title in reference_title. Also set genres to what you think fits the vibe.
+- If the user mentions specific anime titles (e.g. "something like Steins;Gate", "mix of AoT and HotD"), set type to "reference" and list ALL mentioned titles in reference_titles. Also set genres to what you think fits the combined vibe.
 - If the user describes a mood or genre (e.g. "dark psychological", "fantasy with harem", "I want to cry"), set type to "genre" and pick the most relevant genres from the valid list.
 - genres must ONLY contain values from the valid genres list.
 - Pick 1-4 genres that best match the mood."""
 
-HAIKU_MODEL_ID = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+HAIKU_MODEL_ID = settings.default_model_id
 
 
 class MoodInterpreter:
@@ -63,11 +80,15 @@ class MoodInterpreter:
 
             genres = [g for g in data.get("genres", []) if g in ANILIST_GENRES]
 
-            if data.get("type") == "reference" and data.get("reference_title"):
-                return MoodInput(
-                    genres=genres,
-                    reference_title=data["reference_title"],
-                )
+            if data.get("type") == "reference":
+                titles = data.get("reference_titles") or []
+                if not titles and data.get("reference_title"):
+                    titles = [data["reference_title"]]
+                if titles:
+                    return MoodInput(
+                        genres=genres,
+                        references=[ReferenceAnime(title=t) for t in titles],
+                    )
 
             return MoodInput(genres=genres if genres else ["Action", "Drama"])
 

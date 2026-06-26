@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date
 
 import httpx
 
@@ -31,7 +32,6 @@ def _parse_media(raw: dict) -> AnimeEntry:
         season=raw.get("season"),
         season_year=raw.get("seasonYear"),
         status=raw.get("status"),
-        cover_image_url=(raw.get("coverImage") or {}).get("large"),
         description=raw.get("description"),
         site_url=raw.get("siteUrl"),
     )
@@ -88,11 +88,16 @@ class AniListClient:
         for media_list in collection["lists"]:
             for entry in media_list["entries"]:
                 anime = _parse_media(entry["media"])
+                ca = entry.get("completedAt") or {}
+                completed_at = None
+                if ca.get("year") and ca.get("month") and ca.get("day"):
+                    completed_at = date(ca["year"], ca["month"], ca["day"])
                 entries.append(
                     WatchlistEntry(
                         anime=anime,
                         user_status=entry["status"],
                         score=entry["score"] if entry["score"] else None,
+                        completed_at=completed_at,
                     )
                 )
 

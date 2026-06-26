@@ -35,7 +35,7 @@ def save_watchlist(username: str, entries: list[WatchlistEntry]) -> None:
 
     data = {
         "fetched_at": datetime.now(timezone.utc).isoformat(),
-        "entries": [e.model_dump() for e in entries],
+        "entries": [e.model_dump(mode="json") for e in entries],
     }
     path.write_text(json.dumps(data, indent=2))
 
